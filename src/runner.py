@@ -65,6 +65,15 @@ class SessionRunner:
     def _save_pending(self) -> None:
         self.pending_path.write_text(json.dumps(self.pending, indent=2), encoding='utf-8')
 
+    def _wait(self, seconds: float) -> None:
+        """Wait in short chunks so clock jumps / sleep-resume are handled safely."""
+        end = time.monotonic() + max(0.0, seconds)
+        while not self._stop.is_set():
+            remaining = end - time.monotonic()
+            if remaining <= 0:
+                break
+            self._stop.wait(min(remaining, 60.0))
+
     def _settle_loop(self) -> None:
         while not self._stop.is_set():
             with self._lock:
@@ -125,7 +134,7 @@ class SessionRunner:
             if now_et < self.start:
                 wait = (self.start - now_et).total_seconds()
                 print(f"Waiting {wait/60:.1f} min until {self.start.strftime('%I:%M %p ET')} session open", flush=True)
-                self._stop.wait(wait)
+                self._wait(wait)
 
             slot = self.start
             cycle_id = 1
@@ -144,7 +153,7 @@ class SessionRunner:
                 cycle_id += 1
                 sleep = (slot - utc_now().astimezone(ET)).total_seconds()
                 if sleep > 0:
-                    self._stop.wait(min(sleep, (self.end - utc_now().astimezone(ET)).total_seconds()))
+                    self._wait(min(sleep, (self.end - utc_now().astimezone(ET)).total_seconds()))
 
             # Wait for the final target + grace, then settle anything still pending.
             if self.pending:
@@ -152,7 +161,7 @@ class SessionRunner:
                 wait = (latest_target + timedelta(seconds=SETTLE_GRACE_SECONDS) - utc_now()).total_seconds()
                 if wait > 0:
                     print(f"Waiting {wait/60:.1f} min for final target settlement", flush=True)
-                    self._stop.wait(wait)
+                    self._wait(wait)
             with self._lock:
                 remaining = list(self.pending)
                 self.pending = []
