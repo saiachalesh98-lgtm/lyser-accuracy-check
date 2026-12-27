@@ -1,0 +1,17 @@
+{
+  "label": "lyser acuracy check - 10-stock 40-minute forward price test",
+  "session": "US regular market 9:30 AM - 4:00 PM ET",
+  "lead_minutes": 40,
+  "tickers": [
+    "TSLA",
+    "GOOGL",
+    "BLK",
+    "AAPL",
+    "AMD",
+    "NVDA",
+    "ORCL",
+    "WIT",
+    "MSFT",
+    "META"
+  ]
+}

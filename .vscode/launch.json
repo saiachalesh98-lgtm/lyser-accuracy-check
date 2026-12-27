@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run accuracy check session",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_check.py",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}
