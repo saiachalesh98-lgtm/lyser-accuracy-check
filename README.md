@@ -70,6 +70,18 @@ To publish manually at any time:
 python -m src.publish 2026-12-28
 ```
 
+## Live bar-graph dashboard
+
+A warm cream / crimson / gold / terracotta frontend for the validation data, with bar graphs for
+MAE by stock, direction accuracy by stock, error by 40-minute cycle, and predicted vs actual for
+the latest cycle, plus the full settled table (auto-refreshes every 30 s).
+
+```powershell
+dashboard.bat                       # live server at http://127.0.0.1:8010
+python -m src.dashboard             # write static web/dashboard.html only
+python -m src.dashboard --serve     # live server + static copy
+```
+
 ## Data source
 
 Yahoo Finance chart API (`query1.finance.yahoo.com`), 5-minute bars for features and 1-minute
