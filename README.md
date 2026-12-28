@@ -23,8 +23,9 @@ measure how closely 40-minute-ahead price predictions match actual traded prices
 ## Run
 
 ```powershell
-python run_check.py
-# or double-click run_check.bat
+python -m src.launch   # detached runner + watchdog (recommended)
+python run_check.py    # foreground, visible console
+# or double-click run_check.bat / status.bat
 ```
 
 If launched before 9:30 AM ET, the runner waits until market open automatically. To target a
@@ -35,12 +36,25 @@ python -m src.runner --date 2026-12-28
 python -m src.runner --date 2026-12-28 --tickers AAPL MSFT NVDA
 ```
 
-## Scheduled run
+**Check live status anytime:** `python -m src.status` (or `status.bat`, or VS Code task
+*Check run status*). It prints the Task Scheduler state, Python PIDs, recent log lines, and
+how many predictions have been logged/settled.
 
-A Windows Task Scheduler job (`lyser acuracy check - 2026-12-28`) launches the runner at
-**8:30 AM IST on 2026-12-28**, which is before the 9:30 AM ET (8:00 PM IST) US market open.
-It waits until the session opens, runs through 4:00 PM ET (2:30 AM IST on 2026-12-29), settles
-the final 40-minute predictions, and writes the summary + HTML report.
+## Scheduled run & watchdog
+
+- A Windows Task Scheduler job (`lyser acuracy check - 2026-12-28`) launches the runner at
+  **8:30 AM IST on 2026-12-28**, before the 9:30 AM ET (8:00 PM IST) US market open.
+  It uses **`pythonw.exe`** (no console window) with `DontStopOnIdleEnd` so it isn't killed
+  by idle/console-close signals (`0xC000013A`).
+- `src/watchdog.py` monitors the runner PID every 30 s and automatically relaunches it if it
+  dies, until 2:35 AM IST on 2026-12-29. Start it with `python -m src.launch` or the VS Code
+  task *Start accuracy check + watchdog*.
+- Because both run as headless `pythonw.exe` background processes, they have no visible window
+  and may not appear in phone/desktop "running apps" widgets — check `python -m src.status`
+  instead.
+
+The run goes through 4:00 PM ET (2:30 AM IST on 2026-12-29), settles the final 40-minute
+predictions, and writes the summary + HTML report.
 
 **Keep the laptop awake and online during the session** (plugged in, no sleep/hibernation) —
 the runner needs live Yahoo Finance data.

@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start accuracy check + watchdog",
+      "type": "shell",
+      "command": "C:\\Users\\Divya Rajaram\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "args": ["-m", "src.launch"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Check run status",
+      "type": "shell",
+      "command": "C:\\Users\\Divya Rajaram\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
+      "args": ["-m", "src.status"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}
