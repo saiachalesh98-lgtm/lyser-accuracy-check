@@ -59,6 +59,17 @@ predictions, and writes the summary + HTML report.
 **Keep the laptop awake and online during the session** (plugged in, no sleep/hibernation) —
 the runner needs live Yahoo Finance data.
 
+## Storing results in VS Code / GitHub
+
+All data lives inside this VS Code project under `data/runs/` (ignored by git during the run so
+logs don't churn the repo). At session end the runner publishes the day's `csv`, `jsonl`,
+`summary_*.json`, and `report_*.html` to GitHub (`main`) so you can open them from your phone.
+To publish manually at any time:
+
+```powershell
+python -m src.publish 2026-12-28
+```
+
 ## Data source
 
 Yahoo Finance chart API (`query1.finance.yahoo.com`), 5-minute bars for features and 1-minute

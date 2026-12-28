@@ -185,6 +185,11 @@ class SessionRunner:
             print(f"Report -> {write_report(self.csv_path, summary)}", flush=True)
         except Exception as e:
             print(f"Report generation skipped: {e}", flush=True)
+        try:
+            from .publish import publish
+            publish(self.day_et.isoformat())
+        except Exception as e:
+            print(f"GitHub publish skipped: {e}", flush=True)
         return summary
 
 
