@@ -70,11 +70,35 @@ To publish manually at any time:
 python -m src.publish 2026-12-28
 ```
 
+## 90-day ML pipeline & live collection
+
+Yahoo's free 5-minute chart API caps intraday history at ~30 calendar days, so the labelled dataset
+is bootstrapped from all available 5-minute regular-session bars and then extended every trading
+day by live 40-minute verified predictions until 90 trading days are collected.
+
+- `src/history.py` — caches 5m bars (`data/ml/bars_5m.csv`, `data/ml/raw/*.csv`)
+- `src/dataset.py` — builds leakage-free 40-minute cycle examples with 17 trailing features
+  (the 10 lyser metrics + time/return/volume/range features) → `data/ml/dataset.csv`
+- `src/ml_models.py` / `src/ml.py` — pure NumPy/SciPy Ridge, L2 Logistic Regression, and Random
+  Fourier Feature nonlinear variants; expanding-window walk-forward validation (retrain every
+  5 trading days, 70/30 time split) against zero-return / majority baselines; writes
+  `data/ml/model.pkl`, `data/ml/metrics.json`, `data/ml/verify_90d.csv`, and
+  `data/ml/summary_verify_90d.json`. `src/engine.py` uses `predict_live()` for live cycles with
+  the per-stock Ridge model as fallback.
+- `src/collect90.py` — runs the 9:25 AM ET live session each trading day, verifies every settled
+  prediction, appends its features + actual outcome to `data/ml/live_90d.csv`, merges into
+  `dataset.csv`, and retrains every 7 collected days. Run continuously with
+  `python -m src.collect90`, or once per day from Task Scheduler with `--run-day`.
+- `src/autopublish.py` — pushes the day's results and ML artifacts to GitHub every 10 minutes.
+
+One-command rebuild: `python -m src.train` (add `--refresh` to refetch 5m history, or
+`--no-fetch` to rebuild from cached CSVs).
+
 ## Live bar-graph dashboard
 
-A warm cream / crimson / gold / terracotta frontend for the validation data, with bar graphs for
-MAE by stock, direction accuracy by stock, error by 40-minute cycle, and predicted vs actual for
-the latest cycle, plus the full settled table (auto-refreshes every 30 s).
+A warm cream / crimson / gold / terracotta frontend with a **Live session** tab and a
+**90-Day ML & Verification** tab (model comparison, per-stock MAE/direction, feature importance,
+daily direction bars, and the out-of-time verification table), auto-refreshing every 30 s.
 
 ```powershell
 dashboard.bat                       # live server at http://127.0.0.1:8010
