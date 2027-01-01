@@ -6,7 +6,7 @@ import json
 import threading
 import time
 from datetime import date, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Callable
 
 from .config import (
     CYCLE_MINUTES, ET, LEAD_MINUTES, RUNS_DIR, SETTLE_GRACE_SECONDS,
@@ -47,10 +47,14 @@ def _settle_one(item: dict[str, Any], force: bool = False) -> dict[str, Any] | N
 
 
 class SessionRunner:
-    def __init__(self, day_et: date, tickers: list[str], confidence: float = 0.8):
+    def __init__(self, day_et: date, tickers: list[str], confidence: float = 0.8,
+                 on_settled: Callable[[dict[str, Any]], None] | None = None,
+                 predict_features: bool = False):
         self.day_et = day_et
         self.tickers = tickers
         self.confidence = confidence
+        self.on_settled = on_settled
+        self.predict_features = predict_features
         self.start, self.end = session_bounds(day_et)
         self.csv_path, self.jsonl_path, self.pending_path = run_paths(day_et.isoformat())
         self.pending: list[dict[str, Any]] = []
@@ -90,6 +94,11 @@ class SessionRunner:
                     self._save_pending()
                     for row in settled:
                         append_row(self.csv_path, self.jsonl_path, row)
+                        if self.on_settled:
+                            try:
+                                self.on_settled(row)
+                            except Exception as e:
+                                print(f'[SETTLE HOOK] {e}', flush=True)
                         print(f"[SETTLE] {row['ticker']} pred {row['predicted_price']} actual {row.get('actual_price')} err {row.get('error_pct')}%", flush=True)
             self._stop.wait(20)
 
@@ -97,12 +106,14 @@ class SessionRunner:
         target_utc = utc_now() + timedelta(minutes=LEAD_MINUTES)
         target_et = target_utc.astimezone(ET)
         print(f"[CYCLE {cycle_id}] {now_et.strftime('%I:%M %p ET')} -> target {target_et.strftime('%I:%M %p ET')} ({len(self.tickers)} stocks)", flush=True)
-        preds = predict_many(self.tickers)
+        preds = predict_many(self.tickers, include_features=self.predict_features)
         rows = []
         for p in preds:
             row = {
                 'cycle_id': cycle_id,
                 'ticker': p['ticker'],
+                'features': p.get('features', {}),
+                'model': p.get('model', ''),
                 'predicted_at_utc': p.get('predicted_at_utc', utc_now().isoformat()),
                 'predicted_at_et': _fmt_et(utc_now()),
                 'live_price': p.get('live_price', ''),
@@ -169,6 +180,11 @@ class SessionRunner:
                     row = _settle_one(item, force=True)
                     if row:
                         append_row(self.csv_path, self.jsonl_path, row)
+                        if self.on_settled:
+                            try:
+                                self.on_settled(row)
+                            except Exception as e:
+                                print(f'[SETTLE HOOK] {e}', flush=True)
                 self._save_pending()
         finally:
             self._stop.set()

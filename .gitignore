@@ -3,3 +3,6 @@ __pycache__/
 .venv/
 data/runs/*
 !data/runs/.gitkeep
+data/ml/raw/
+data/ml/bars_5m.csv
+data/ml/model.pkl

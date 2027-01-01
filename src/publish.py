@@ -20,6 +20,12 @@ def publish(day_et: str) -> bool:
         f'data/runs/report_{stem}.html',
     ]
     files = [f for f in candidates if (ROOT / f).exists()]
+    ml_candidates = [
+        'data/ml/dataset.csv', 'data/ml/verify_90d.csv', 'data/ml/live_90d.csv',
+        'data/ml/metrics.json', 'data/ml/summary_verify_90d.json', 'data/ml/summary_90d_ml.json',
+        'data/ml/collect90_state.json',
+    ]
+    files += [f for f in ml_candidates if (ROOT / f).exists()]
     if not files:
         return False
     r = _git('add', '-f', *files)
